@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+    <head>
+        <meta charset="utf-8">
+        <title>Taschenrechner</title>
+    </head>
+
+
+    <body>
+      Hier ist ein kompletter, eigenständiger Taschenrechner mit Grundrechenarten. Jede Taste hat eine eigene Farbe und Größe (Breite/Höhe variieren durch Grid‑Spans). Kopiere alles in eine HTML-Datei und öffne sie im Browser.
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Taschenrechner – bunte Tasten</title>
+<style>
+  :root {
+    --bg: #0f1220;
+    --panel: #151936;
+    --text: #e7eaf7;
+    --muted: #9aa3c0;
+    --shadow: 0 10px 25px rgba(0,0,0,0.35);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(1200px 600px at 15% 10%, #20264d, #0d1023 60%, #070915 100%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  }
+
+  .calc {
+    width: min(92vw, 460px);
+    background: linear-gradient(180deg, #1a2046, #121634);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .display {
+    padding: 18px 16px 12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(0,0,0,0.05));
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .display .history {
+    min-height: 22px;
+    font-size: 0.95rem;
+    color: var(--muted);
+    text-align: right;
+    letter-spacing: 0.3px;
+  }
+  .display .value {
+    margin-top: 6px;
+    font-weight: 700;
+    font-size: clamp(2rem, 6.6vw, 3rem);
+    text-align: right;
+    letter-spacing: 0.5px;
+    word-break: break-all;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(64px, 1fr));
+    grid-auto-rows: 64px;            /* Basishöhe, wird durch Spans variiert */
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .btn {
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    border-radius: 12px;
+    color: #0b0f1f;
+    user-select: none;
+    cursor: pointer;
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,0.18),
+      0 8px 16px rgba(0,0,0,0.25);
+    transition: transform 80ms ease, filter 120ms ease, box-shadow 120ms ease;
+    font-size: clamp(1rem, 2.8vw, 1.2rem);
+  }
+  .btn:active {
+    transform: translateY(2px) scale(0.99);
+    filter: brightness(0.98);
+    box-shadow:
+      inset 0 0 0 1px rgba(255,255,255,0.15),
+      0 4px 10px rgba(0,0,0,0.25);
+  }
+
+  /* Größenvarianten (jede Taste anders) */
+  .span-col-2 { grid-column: span 2; }
+  .span-row-2 { grid-row: span 2; }
+
+  /* Individuelle Farben (jede Taste hat eine eigene Klasse) */
+  .c1 { background: linear-gradient(135deg, #ffd166, #ff9f1c); }
+  .c2 { background: linear-gradient(135deg, #8ec5fc, #3ea1ff); }
+  .c3 { background: linear-gradient(135deg, #fcb69f, #ff6a88); }
+  .c4 { background: linear-gradient(135deg, #86efac, #34d399); }
+  .c5 { background: linear-gradient(135deg, #c7ceea, #9aa7ff); }
+  .c6 { background: linear-gradient(135deg, #f6d365, #fda085); }
+  .c7 { background: linear-gradient(135deg, #d4fc79, #96e6a1); }
+  .c8 { background: linear-gradient(135deg, #84fab0, #8fd3f4); }
+  .c9 { background: linear-gradient(135deg, #ffecd2, #fcb69f); }
+  .c10 { background: linear-gradient(135deg, #a18cd1, #fbc2eb); }
+  .c11 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+  .c12 { background: linear-gradient(135deg, #5ee7df, #b490ca); }
+  .c13 { background: linear-gradient(135deg, #f6d365, #fda085); }
+  .c14 { background: linear-gradient(135deg, #a1ffce, #faffd1); }
+  .c15 { background: linear-gradient(135deg, #ff9a9e, #fecfef); }
+  .c16 { background: linear-gradient(135deg, #fbc2eb, #a6c1ee); }
+  .c17 { background: linear-gradient(135deg, #fddb92, #d1fdff); }
+
+  /* Operatoren visuell abheben */
+  .op { color: #0b0f1f; text-shadow: 0 1px 0 rgba(255,255,255,0.25); }
+
+  /* Barrierefreiheit: weniger Bewegung */
+  @media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="calc" role="application" aria-label="Taschenrechner">
+    <section class="display" aria-live="polite">
+      <div class="history" id="history"></div>
+      <div class="value" id="display">0</div>
+    </section>
+
+    <section class="keys" id="keys">
+      <!-- Jede Taste: eigene Farbe + eigene Größe -->
+      <div class="btn c1 span-col-2" data-action="clear">C</div>
+      <div class="btn c2" data-action="delete">DEL</div>
+      <div class="btn c3 op" data-op="/">÷</div>
+
+      <div class="btn c4 span-row-2" data-num="7">7</div>
+      <div class="btn c5" data-num="8">8</div>
+      <div class="btn c6" data-num="9">9</div>
+      <div class="btn c7 op span-row-2" data-op="*">×</div>
+
+      <div class="btn c8" data-num="4">4</div>
+      <div class="btn c9" data-num="5">5</div>
+      <div class="btn c10" data-num="6">6</div>
+
+      <div class="btn c11" data-num="1">1</div>
+      <div class="btn c12 span-col-2" data-num="2">2</div>
+      <div class="btn c13" data-num="3">3</div>
+
+      <div class="btn c14 span-col-2" data-num="0">0</div>
+      <div class="btn c15" data-action="dot">,</div>
+      <div class="btn c16 op" data-op="-">−</div>
+      <div class="btn c17 op span-row-2" data-op="+">+</div>
+
+      <div class="btn c10 span-col-2" data-action="equals">=</div>
+    </section>
+  </main>
+
+<script>
+  const display = document.getElementById('display');
+  const history = document.getElementById('history');
+  const keys = document.getElementById('keys');
+
+  const state = {
+    firstOperand: null,
+    operator: null,
+    waitingForSecond: false,
+    displayValue: '0'
+  };
+
+  function formatNumber(n) {
+    const [intPart, decPart] = String(n).split('.');
+    const intFmt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return decPart ? `${intFmt},${decPart}` : intFmt;
+  }
+
+  function toNumber(str) {
+    return Number(String(str).replace(/\s/g, '').replace(',', '.'));
+  }
+
+  function updateDisplay() {
+    display.textContent = state.displayValue;
+    if (state.firstOperand !== null && state.operator && state.waitingForSecond) {
+      history.textContent = `${formatNumber(state.firstOperand)} ${state.operator}`;
+    } else {
+      history.textContent = '';
+    }
+  }
+
+  function inputDigit(d) {
+    if (state.waitingForSecond) {
+      state.displayValue = d;
+      state.waitingForSecond = false;
+    } else {
+      state.displayValue = state.displayValue === '0' ? d : state.displayValue + d;
+    }
+  }
+
+  function inputDot() {
+    if (state.waitingForSecond) {
+      state.displayValue = '0,';
+      state.waitingForSecond = false;
+      return;
+    }
+    if (!state.displayValue.includes(',')) {
+      state.displayValue += ',';
+    }
+  }
+
+  function handleOperator(nextOp) {
+    const inputVal = toNumber(state.displayValue);
+
+    if (state.operator && state.waitingForSecond) {
+      // nur Operator wechseln
+      state.operator = nextOp;
+      updateDisplay();
+      return;
+    }
+
+    if (state.firstOperand === null) {
+      state.firstOperand = inputVal;
+    } else if (state.operator) {
+      const result = compute(state.firstOperand, inputVal, state.operator);
+      state.firstOperand = result;
+      state.displayValue = String(result).replace('.', ',');
+    }
+
+    state.operator = nextOp;
+    state.waitingForSecond = true;
+  }
+
+  function compute(a, b, op) {
+    let r = 0;
+    switch (op) {
+      case '+': r = a + b; break;
+      case '-': r = a - b; break;
+      case '*': r = a * b; break;
+      case '/': r = b === 0 ? NaN : a / b; break;
+      default: r = b;
+    }
+    // auf sinnvolle Präzision runden
+    return Number.parseFloat(r.toFixed(12));
+  }
+
+  function clearAll() {
+    state.firstOperand = null;
+    state.operator = null;
+    state.waitingForSecond = false;
+    state.displayValue = '0';
+  }
+
+  function deleteLast() {
+    if (state.waitingForSecond) return;
+    const s = state.displayValue;
+    state.displayValue = s.length > 1 ? s.slice(0, -1) : '0';
+  }
+
+  function equals() {
+    if (state.operator === null) return;
+    const a = state.firstOperand;
+    const b = toNumber(state.displayValue);
+    const r = compute(a, b, state.operator);
+    state.displayValue = String(r).replace('.', ',');
+    state.firstOperand = null;
+    state.operator = null;
+    state.waitingForSecond = false;
+  }
+
+  keys.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn');
+    if (!btn) return;
+
+    if (btn.dataset.num !== undefined) {
+      inputDigit(btn.dataset.num);
+    } else if (btn.dataset.op) {
+      handleOperator(btn.dataset.op);
+    } else if (btn.dataset.action === 'dot') {
+      inputDot();
+    } else if (btn.dataset.action === 'clear') {
+      clearAll();
+    } else if (btn.dataset.action === 'delete') {
+      deleteLast();
+    } else if (btn.dataset.action === 'equals') {
+      equals();
+    }
+    updateDisplay();
+  });
+
+  // Tastatur-Support
+  window.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (/\d/.test(k)) { inputDigit(k); }
+    else if (k === ',' || k === '.') { inputDot(); }
+    else if (['+', '-', '*', '/'].includes(k)) { handleOperator(k); }
+    else if (k === 'Enter' || k === '=') { e.preventDefault(); equals(); }
+    else if (k.toLowerCase() === 'c' || k === 'Escape') { clearAll(); }
+    else if (k === 'Backspace') { deleteLast(); }
+    updateDisplay();
+  });
+
+  updateDisplay();
+</script>
+</body>
+</html>
+
+(Hinweis: KI-generiert/modifiziert. Please note: AI generated/modified.)  
+
+
+    </body>
